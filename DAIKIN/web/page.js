@@ -7,7 +7,10 @@ const tiles=Object.fromEntries(metrics.map(([key,unit])=>{const el=SensorUI.tile
 const tvocHeading=h('div',{class:'label'});tiles.tvoc.label.before(tvocHeading);
 tvocHeading.append(tiles.tvoc.label,h('small',{class:'metric-reference',i18n:'m.tvoc_reference'}));
 let snapshot=null,receivedAt=0,status={peers:[]};
-function fresh(field,elapsed){return field?.valid===true&&typeof field.value==='number'&&Number.isFinite(field.value)&&typeof field.age_ms==='number'&&field.age_ms+elapsed<20000;}
+function fresh(field,elapsed){
+ // 传感器上报周期不同（PM2105 约 30 秒一次），优先使用设备下发的 max_age_ms，缺省回退 20 秒
+ const limit=Number(field?.max_age_ms)>0?Number(field.max_age_ms):20000;
+ return field?.valid===true&&typeof field.value==='number'&&Number.isFinite(field.value)&&typeof field.age_ms==='number'&&field.age_ms+elapsed<limit;}
 const lightMetrics=[['co2','ppm',10000],['tvoc','ppb',65535],['pm','µg/m³',10000],['formaldehyde','mg/m³',5]];
 const defaultRules=()=>({pm_source:'pm25',...Object.fromEntries([['co2',1000],['tvoc',300],['pm',50],['formaldehyde',.1]].map(([key,threshold])=>[key,[{threshold,op:'gt',mode:'on'}]]))});
 function measurementMode(s,key,elapsed){
